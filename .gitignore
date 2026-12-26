@@ -1,1 +1,4 @@
 .arena/
+uniq/in/
+uniq/out/
+__pycache__/
