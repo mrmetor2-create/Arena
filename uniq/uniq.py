@@ -16,11 +16,11 @@ MIN_FPS, MAX_FPS = 23.04, 60.0  # Reels принимает 23-60 кадров/с
 # speed - скорость, vol - громкость, zoom - приближение, rot - наклон в градусах, dx/dy - сдвиг кадра
 # (доля запаса), pitch - высота голоса, eq - (частота, дБ), остальное - лёгкая цветокоррекция и зерно.
 PROFILES = [
-    dict(speed=0.95, vol=1.05, zoom=1.030, rot=0.25, dx=-0.5, dy=0.5, bright=0.012, contrast=1.02,
+    dict(speed=0.95, vol=1.05, zoom=1.030, rot=0.25, dx=-0.5, dy=-0.3, bright=0.012, contrast=1.02,
          sat=1.05, hue=1.5, noise=2, pitch=0.990, eq=(220, 1.0), gop=48, crf=19),
     dict(speed=1.05, vol=0.95, zoom=1.045, rot=-0.30, dx=0.5, dy=-0.5, bright=-0.010, contrast=1.04,
          sat=0.95, hue=-1.5, noise=3, pitch=1.010, eq=(3000, 1.0), gop=60, crf=20),
-    dict(speed=1.025, vol=1.03, zoom=1.060, rot=0.0, dx=0.6, dy=0.6, bright=0.004, contrast=0.97,
+    dict(speed=1.025, vol=1.03, zoom=1.060, rot=0.0, dx=0.0, dy=-0.8, bright=0.004, contrast=0.97,
          sat=1.09, hue=3.0, noise=2, pitch=0.996, eq=(1200, -1.0), gop=72, crf=19),
 ]
 
