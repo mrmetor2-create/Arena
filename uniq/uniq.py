@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Берёт следующие N ещё не обработанных видео из папки и делает из каждого несколько разных копий.
 
-    python3 uniq/uniq.py ПАПКА_С_ВИДЕО ПАПКА_ДЛЯ_КОПИЙ [--count 3] [--copies 3]
+    python3 uniq/uniq.py ПАПКА_С_ВИДЕО ПАПКА_ДЛЯ_КОПИЙ [--count 3] [--total 10]
 
 Что уже сделано, хранится в uniq/state.json: только хэши имён, самих имён там нет.
 """
@@ -22,6 +22,8 @@ PROFILES = [
          sat=0.95, hue=-1.5, noise=3, pitch=1.010, eq=(3000, 1.0), gop=60, crf=20),
     dict(speed=1.025, vol=1.03, zoom=1.060, rot=0.0, dx=0.0, dy=-0.8, bright=0.004, contrast=0.97,
          sat=1.09, hue=3.0, noise=2, pitch=0.996, eq=(1200, -1.0), gop=72, crf=19),
+    dict(speed=0.975, vol=0.97, zoom=1.052, rot=0.35, dx=0.2, dy=-0.6, bright=-0.004, contrast=1.0,
+         sat=1.0, hue=-3.0, noise=3, pitch=1.005, eq=(600, 1.0), gop=90, crf=20),
 ]
 
 
@@ -129,19 +131,24 @@ def main():
     a.add_argument("src", type=Path)
     a.add_argument("out", type=Path)
     a.add_argument("--count", type=int, default=3)
-    a.add_argument("--copies", type=int, default=3, choices=range(1, len(PROFILES) + 1))
+    a.add_argument("--total", type=int, default=10, help="всего копий на партию, лишние достаются самым длинным видео")
     a.add_argument("--state", type=Path, default=STATE)
     o = a.parse_args()
     done = json.loads(o.state.read_text())["done"] if o.state.exists() else []
     videos = sorted((f for f in o.src.iterdir() if f.suffix.lower() in EXT), key=natural)
     todo = [f for f in videos if key(f) not in done][:o.count]
-    print(f"Всего видео: {len(videos)}, беру: {', '.join(f.name for f in todo) or 'новых нет'}")
+    base_n, extra = divmod(o.total, o.count)
+    if not 1 <= base_n + bool(extra) <= len(PROFILES):
+        sys.exit(f"На одно видео можно сделать от 1 до {len(PROFILES)} копий")
+    longest = sorted(todo, key=lambda f: -probe(f)["dur"])[:extra]
+    copies = {f: base_n + (f in longest) for f in todo}
+    print(f"Всего видео: {len(videos)}, беру: {', '.join(f'{f.name} x{copies[f]}' for f in todo) or 'новых нет'}", flush=True)
     for src in todo:
         info, made = probe(src), []
         folder = o.out / src.stem
         folder.mkdir(parents=True, exist_ok=True)
         base, level = hashes(src, 1), rms(src) if info["audio"] else None
-        for i in range(o.copies):
+        for i in range(copies[src]):
             p, dst = params(src, i, info["fps"]), folder / f"{src.stem}_копия_{i + 1}.mp4"
             render(src, dst, info, p)
             out, h = check(dst, info, p), hashes(dst, p["speed"])
@@ -150,7 +157,7 @@ def main():
             loud = f"{10 ** ((rms(dst) - level) / 20) * 100 - 100:+.1f}% (замер)" if info["audio"] else "нет звука"
             print(f"{dst.name}: скорость {p['speed'] * 100 - 100:+.1f}%, громкость {loud}, "
                   f"{info['dur']:.1f} -> {out['dur']:.1f} с, {out['fps']:.2f} к/с, "
-                  f"{dst.stat().st_size / 1e6:.0f} МБ, отличие кадра от оригинала {distance(base, h):.1f}/64 {near}")
+                  f"{dst.stat().st_size / 1e6:.0f} МБ, отличие кадра от оригинала {distance(base, h):.1f}/64 {near}", flush=True)
         done.append(key(src))
         o.state.write_text(json.dumps({"done": done}, indent=1) + "\n")
 
